@@ -24,8 +24,14 @@ runs:
     - name: "Install PHP"
       uses: "shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962" # 2.40.0
       with:
-        coverage: "pcov"
+        coverage: "${{ contains(fromJSON('[\"8.4\", \"8.5\"]'), inputs.php-version) && 'none' || 'pcov' }}"
         php-version: "${{ inputs.php-version }}"
         ini-file: development
         extensions: ${{ inputs.php-extensions }}
-        tools: infection:${{ steps.infection_version.outputs.version }}
+        tools: infection:${{ steps.infection_version.outputs.version }}${{ contains(fromJSON('["8.4", "8.5"]'), inputs.php-version) && ', pie' || '' }}
+    - name: "Install turbocov"
+      if: contains(fromJSON('["8.4", "8.5"]'), inputs.php-version)
+      shell: bash
+      run: |
+        sudo pie install shipmonk/turbocov:0.1.1
+        php --ri turbocov

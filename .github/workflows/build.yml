@@ -211,6 +211,25 @@ jobs:
       - name: "Install dependencies"
         run: "composer install --no-interaction --no-progress"
 
+      - name: "Configure native turbocov coverage"
+        if: contains(fromJSON('["8.4", "8.5"]'), matrix.php-version)
+        run: |
+          composer require --dev 'phpunit/phpunit:^13.3' 'shipmonk/turbocov-phpunit:^0.1.0' \
+            --with-all-dependencies --minimal-changes --no-interaction --no-progress
+          php -r '
+            $config = new DOMDocument();
+            $config->load("phpunit.xml");
+            $coverage = $config->createElement("coverage");
+            $coverage->setAttribute("driver", "ShipMonk\\Turbocov\\TurbocovDriver");
+            $config->documentElement->appendChild($coverage);
+            // PHPUnit 13 cannot collect PHPT coverage; regular test jobs still run that suite.
+            $xpath = new DOMXPath($config);
+            foreach ($xpath->query("/phpunit/testsuites/testsuite[@name=\"end-to-end\"]") as $suite) {
+              $suite->parentNode->removeChild($suite);
+            }
+            $config->save("phpunit.xml");
+          '
+
       - name: "Restore result cache"
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
