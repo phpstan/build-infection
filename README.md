@@ -88,6 +88,8 @@ Mutation testing uses native [turbocov](https://github.com/shipmonk-rnd/turbocov
 That job installs PHPUnit 13.3+ and `shipmonk/turbocov-phpunit`, and configures its coverage driver.
 It runs only the unit suite because PHPUnit 13 cannot collect PHPT coverage; regular test jobs still run both suites.
 PHP 8.3 and the integration jobs retain PCOV because their PHPUnit versions do not support native turbocov.
+A parallel native turbocov smoke job in `tests.yml` runs this repository's unit tests on PHP 8.4
+and verifies that turbocov produces a non-empty coverage report.
 The shared setup action automatically installs turbocov on PHP 8.4 and 8.5, the versions supported
 by the pinned extension release, and uses PCOV otherwise. Callers using turbocov must install
 the PHPUnit driver and configure `<coverage driver="ShipMonk\Turbocov\TurbocovDriver"/>` themselves.
