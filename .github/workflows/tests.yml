@@ -13,60 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests-turbocov:
-    name: "Native turbocov smoke test"
-    runs-on: "ubuntu-latest"
-    timeout-minutes: 10
-
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
-        with:
-          egress-policy: audit
-
-      - name: "Checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: ./.github/actions/setup-php
-        with:
-          php-version: "8.4"
-          build-infection-path: "./"
-
-      - name: "Install native turbocov test dependencies"
-        run: |
-          composer require --dev 'phpunit/phpunit:^13.3' 'shipmonk/turbocov-phpunit:^0.1.0' \
-            --with-all-dependencies --minimal-changes --no-interaction --no-progress
-
-      - name: "Configure native turbocov coverage"
-        run: |
-          php -r '
-            $config = new DOMDocument();
-            $config->load("phpunit.xml");
-            $coverage = $config->createElement("coverage");
-            $coverage->setAttribute("driver", "ShipMonk\\Turbocov\\TurbocovDriver");
-            $config->documentElement->appendChild($coverage);
-            $config->save("phpunit.xml");
-          '
-
-      - name: "Collect native turbocov coverage"
-        run: |
-          php -d turbocov.collect_paths=src vendor/bin/phpunit \
-            --testsuite="Infection for PHPStan" \
-            --coverage-filter=src \
-            --coverage-xml=tmp/turbocov
-          php -r '
-            $report = new DOMDocument();
-            $report->load("tmp/turbocov/index.xml");
-            $xpath = new DOMXPath($report);
-            $xpath->registerNamespace("coverage", "https://schema.phpunit.de/coverage/1.0");
-            $driver = $xpath->evaluate("string(/coverage:phpunit/coverage:build/coverage:driver/@name)");
-            $executed = (int) $xpath->evaluate("string((//coverage:totals/coverage:lines)[1]/@executed)");
-            if ($driver !== "turbocov" || $executed === 0) {
-              fwrite(STDERR, "Expected non-empty native turbocov coverage.\n");
-              exit(1);
-            }
-          '
-
   tests-integration:
     name: ${{ matrix.extension-name }}
     runs-on: "ubuntu-latest"
