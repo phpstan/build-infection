@@ -73,7 +73,7 @@ jobs:
 
       - uses: ./build-infection/.github/actions/setup-php
         with:
-          php-version: "8.3"
+          php-version: "8.5"
 
       - name: "Install build-infection dependencies"
         working-directory: "build-infection"
